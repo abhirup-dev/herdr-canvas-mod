@@ -7,5 +7,5 @@
     "types": [],
     "paths": { "herdr": ["../../types/herdr-app/herdr.d.ts"] }
   },
-  "include": ["./**/*.ts", "../canvas/**/*.ts", "../../types/herdr-app/gpui-kit.d.ts"]
+  "include": ["./**/*.ts", "../../types/herdr-app/gpui-kit.d.ts"]
 }

@@ -2,8 +2,9 @@
 // its element, so panning reuses it; only a zoom change or an element change rebuilds it.
 // Hot path, written in scalar form on purpose: the mod runtime makes calls, tuple returns, destructuring and
 // spread calls very slow (one rectangle took seconds), so no helpers returning [x, y] and no `...` here.
+
+import type { CanvasElement, Paint } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
 import { type Path, PathBuilder } from "gpui-kit";
-import type { CanvasElement, Paint } from "../canvas/types.ts";
 
 export type Hex = `#${string}`;
 

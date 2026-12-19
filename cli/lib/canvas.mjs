@@ -12,11 +12,13 @@ import { parse } from "./args.mjs";
 
 const log = logger("cli");
 const REPO = path.resolve(path.dirname(fs.realpathSync(fileURLToPath(import.meta.url))), "../..");
+const engine = path.join(REPO, "node_modules/@abhirup-dev/excalidraw-engine/src");
 const SIDECAR_SERVICE = "herdr-draw-sidecar";
 
 export const HELP = `herdr-draw canvas: the live Excalidraw canvas, as a native pane beside this terminal.
 
-usage: herdr-draw canvas <command> [options]
+usage: herdr-draw canvas <command> [--board NAME] [options]
+  --board NAME    share a named local board with Agent Boards (default: terminal ID)
 
   open            show the canvas beside this terminal (starts what it needs); each run adds a pane
   start           only start the sidecar
@@ -27,9 +29,10 @@ usage: herdr-draw canvas <command> [options]
 `;
 
 const port = (env) => Number(env.CANVAS_SIDECAR_PORT ?? 3077);
-/** This terminal's board: its terminal id when path-safe (src/canvas/protocol.ts isLocalBoardId), else "default". */
+/** This terminal's board: its terminal id when path-safe (engine canvas/protocol.ts), else "default". */
 const boardId = (env) =>
-  /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(env.HC_TERMINAL_ID ?? "") ? env.HC_TERMINAL_ID : "default";
+  env.HERDR_DRAW_BOARD ??
+  (/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(env.HC_TERMINAL_ID ?? "") ? env.HC_TERMINAL_ID : "default");
 const urls = (env) => {
   const sidecar = `http://127.0.0.1:${port(env)}`;
   return { sidecar, board: `${sidecar}/b/${boardId(env)}` };
@@ -80,20 +83,20 @@ function bunBin(env) {
   return ok;
 }
 
-// Every board command other than open/start/status: the board CLI (src/board/cli.ts) against this terminal's board.
+// Every board command other than open/start/status: the board CLI (engine board/cli.ts) against this terminal's board.
 // Like the upstream CLI it starts the sidecar first (except for `stop`, a no-op on the shared sidecar).
 export async function boardCli(argv, env) {
-  if (argv[0] !== "stop") await ensureBackend(env);
-  return runBun("src/board/cli.ts", argv, { ...env, EXPRESS_SERVER_URL: urls(env).board });
+  if (!env.EXPRESS_SERVER_URL && argv[0] !== "stop") await ensureBackend(env);
+  return runBun("board/cli.ts", argv, { ...env, EXPRESS_SERVER_URL: env.EXPRESS_SERVER_URL || urls(env).board });
 }
 
 /** Run local file commands without starting or connecting to a board. */
 export function sceneFileCli(command, argv, env) {
-  process.exitCode = runBun("src/board/file-cli.ts", [command, ...argv], env);
+  process.exitCode = runBun("board/file-cli.ts", [command, ...argv], env);
 }
 
 function runBun(script, argv, env) {
-  const r = spawnSync(bunBin(env), [path.join(REPO, script), ...argv], { stdio: "inherit", env });
+  const r = spawnSync(bunBin(env), [path.join(engine, script), ...argv], { stdio: "inherit", env });
   if (r.error) die(r.error.message);
   return r.status ?? 1;
 }
@@ -200,9 +203,9 @@ export async function open(env) {
   console.log(`canvas open${pane ? ` beside ${terminal}` : " beside the focused pane"}: ${urls(env).board}`);
 }
 
-/** The board CLI's command list with usages, or one command's usage (src/board/cli.ts owns them). */
+/** The board CLI's command list with usages, or one command's usage (engine board/cli.ts owns them). */
 export function boardHelp(env, cmd) {
-  const r = spawnSync(bunBin(env), [path.join(REPO, "src/board/cli.ts"), "help", ...(cmd ? [cmd] : [])], {
+  const r = spawnSync(bunBin(env), [path.join(engine, "board/cli.ts"), "help", ...(cmd ? [cmd] : [])], {
     encoding: "utf8",
     env,
   });
@@ -217,7 +220,21 @@ export function program() {
   return cli;
 }
 
-export async function canvas(argv, env) {
+export async function canvas(input, environment) {
+  const argv = [...input];
+  const env = { ...environment };
+  const at = argv.findIndex((v) => v === "--board" || v.startsWith("--board="));
+  if (at >= 0) {
+    const [flag, value] = argv.splice(at, argv[at] === "--board" ? 2 : 1);
+    env.HERDR_DRAW_BOARD = flag === "--board" ? value : flag.slice(8);
+    if (!env.HERDR_DRAW_BOARD || argv.some((v) => v === "--board" || v.startsWith("--board=")))
+      die("Supply one --board name");
+    delete env.EXPRESS_SERVER_URL;
+  }
+  if (env.HERDR_DRAW_BOARD !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(env.HERDR_DRAW_BOARD))
+    die("Invalid board name");
+  if (env.HERDR_DRAW_BOARD && argv[0] === "open" && !appHere(env)) die("Named panes require the local Herdr app");
+
   const { cmd, args, options } = parse(program(), argv);
   if (!cmd && args.length && !options.help) {
     process.exitCode = await boardCli(argv, env);

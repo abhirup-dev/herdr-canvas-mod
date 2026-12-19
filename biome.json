@@ -6,19 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "src/**",
-      "scripts/**",
-      "test/**",
-      "cli/**",
-      "mods/**",
-      "*.json",
-      "!**/dist",
-      "!types",
-      "!**/*.svg",
-      "!src/board/upstream",
-      "!src/board/assets"
-    ]
+    "includes": ["src/**", "scripts/**", "test/**", "cli/**", "mods/**", "*.json", "!**/dist", "!types", "!**/*.svg"]
   },
   "formatter": {
     "indentStyle": "space",

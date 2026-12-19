@@ -1,11 +1,19 @@
 // The canvas chrome, Excalidraw-like: a tool bar at the top, a properties panel on the left, zoom and
 // undo/redo at the bottom left. Stateless render functions; main.ts owns state and passes callbacks.
 // Every island swallows its own mouse-downs so a click on the chrome never starts a canvas gesture.
+
+import {
+  FONT_SIZES,
+  PALETTE,
+  QUICK_BACKGROUNDS,
+  QUICK_STROKES,
+  type Style,
+  type Tool,
+} from "@abhirup-dev/excalidraw-engine/canvas/edit.ts";
+import type { CanvasElement, FillStyle, StrokeStyle } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
 import { Input, type InputState } from "gpui-base";
 import { div, type Element, svg } from "gpui-kit";
 import { theme } from "herdr";
-import { FONT_SIZES, PALETTE, QUICK_BACKGROUNDS, QUICK_STROKES, type Style, type Tool } from "../canvas/edit.ts";
-import type { CanvasElement, FillStyle, StrokeStyle } from "../canvas/types.ts";
 import { type Hex, hex } from "./paths.ts";
 
 /** A Herdr theme colour, so the chrome follows light and dark themes. */

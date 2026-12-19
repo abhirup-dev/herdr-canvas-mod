@@ -389,9 +389,9 @@ function packTar() {
       encoding: "utf8",
     })
       .split("\0")
-      .filter(Boolean);
+      .filter((p) => p && fs.existsSync(path.join(SRC, p)));
   } catch {
-    files = ["package.json", "bun.lock", "cli", "src", "skills", "mods", "scripts"];
+    files = ["package.json", "bun.lock", "vendor", "cli", "src", "skills", "mods", "scripts"];
   }
   return execFileSync("tar", ["-czf", "-", "-C", SRC, ...files], { maxBuffer: 256 << 20 });
 }

@@ -2,7 +2,7 @@
 // over the bridge pipe. A frame carries one board's ServerMessage/ClientMessage unchanged plus the
 // board id. On the wire the id is local to that machine (`t1f`); the relay qualifies it (`vpsme/t1f`).
 // Proposal for hd-jf3.7.2: the same board-tagged messages can run over the local mod websocket.
-import type { ClientMessage, ServerMessage } from "../canvas/protocol.ts";
+import type { ClientMessage, ServerMessage } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
 
 /** A pinned Mermaid diagram: the backend renders it, the frontend only shows the SVG. */
 export interface Pin {

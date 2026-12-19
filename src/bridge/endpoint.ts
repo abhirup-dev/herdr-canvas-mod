@@ -2,7 +2,7 @@
 // (stdin/stdout) and that machine's own sidecar, one websocket per subscribed board. Writes to the pipe merge
 // while it is busy (Coalescer). Exits on stdin EOF or when pings stop (a hung link sends no EOF).
 //   bun endpoint.ts ['ws://127.0.0.1:3077/']   (normally through `herdr-draw bridge endpoint`, which starts the sidecar)
-import type { ClientMessage } from "../canvas/protocol.ts";
+import type { ClientMessage } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
 import { type Clock, realClock } from "./clock.ts";
 import { Coalescer } from "./coalesce.ts";
 import { encode, readLines } from "./ndjson.ts";

@@ -9,8 +9,7 @@ live and can edit the same scene.
 2. **Read before you edit:** run `describe` first; the user may have changed the scene.
 3. **Never ask the user to open a browser:** `screenshot` works without one.
 4. Your board is saved to `~/.local/state/herdr-draw/boards/<your terminal id>.excalidraw` a second
-   after each change. If the canvas comes back empty, restore it with
-   `herdr-draw canvas import <that file> --replace`.
+   after each change. The engine restores it on first access after restart. Check the board ID and logs before importing any backup.
 
 Commands print JSON (`describe` prints text). Exit codes: 0 ok, 1 error, 2 usage, 3 board unreachable.
 

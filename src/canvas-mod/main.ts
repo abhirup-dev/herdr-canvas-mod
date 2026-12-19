@@ -7,14 +7,28 @@
 // Units: everything the mod draws is logical px (zoom-1 px): camera offsets, .left()/.w(), text and paint_path
 // geometry; Herdr multiplies all of it by the app zoom. Pointer positions, scroll deltas and sizes arrive
 // unzoomed, so they are divided by the app zoom once, where they come in.
-import { InputState, type InputState as InputStateT, Textarea, TextareaState } from "gpui-base";
-import { type Context, div, type Element, type FocusHandle, View } from "gpui-kit";
-import { layout, props as paneProps, settings, theme } from "herdr";
-import { WebSocket, type WebSocketSocket } from "websocket";
-import { type Camera, fit, pan, zoomAt } from "../canvas/camera.ts";
-import { darkColor, isDark } from "../canvas/color.ts";
-import { elementBounds, HANDLES, handlePoint, isShapeTool, pointHandles, simplePaints } from "../canvas/edit.ts";
-import { Editor, type Mods } from "../canvas/editor.ts";
+
+import {
+  type Camera,
+  fit,
+  frameShot,
+  interpolateCamera,
+  pan,
+  type Shot,
+  zoomAt,
+} from "@abhirup-dev/excalidraw-engine/canvas/camera.ts";
+import { darkColor, isDark } from "@abhirup-dev/excalidraw-engine/canvas/color.ts";
+import {
+  elementBounds,
+  HANDLES,
+  handlePoint,
+  isShapeTool,
+  measureText,
+  pointHandles,
+  simplePaints,
+} from "@abhirup-dev/excalidraw-engine/canvas/edit.ts";
+import { Editor, type Mods } from "@abhirup-dev/excalidraw-engine/canvas/editor.ts";
+import { flowPoint } from "@abhirup-dev/excalidraw-engine/canvas/motion.ts";
 import {
   type ClientMessage,
   DEFAULT_BOARD,
@@ -22,13 +36,17 @@ import {
   parseServerFrame,
   type ServerMessage,
   SIDECAR_PORT,
-} from "../canvas/protocol.ts";
-import { applyMessage, emptyScene, type Scene, sceneBounds } from "../canvas/scene.ts";
+} from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
+import { applyMessage, emptyScene, type Scene, sceneBounds } from "@abhirup-dev/excalidraw-engine/canvas/scene.ts";
+import { InputState, type InputState as InputStateT, Textarea, TextareaState } from "gpui-base";
+import { type Context, div, type Element, type FocusHandle, image, View } from "gpui-kit";
+import { layout, props as paneProps, settings, theme } from "herdr";
+import { WebSocket, type WebSocketSocket } from "websocket";
 import { modLogger } from "./log.ts";
 
 const log = modLogger("excal-canvas");
 
-import type { CanvasElement, Paint, TextElement } from "../canvas/types.ts";
+import type { CanvasElement, Paint, TextElement } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
 import { type BuiltElement, buildElement, type Hex, hex } from "./paths.ts";
 import { footer, panel, toolbar } from "./ui.ts";
 
@@ -149,11 +167,31 @@ export default class ExcalCanvas extends View {
   }
 
   /** Applies one sidecar message; true when something on screen changed. */
+  private shotSequence = 0;
+  private showShot(shot: Shot, cx: Context) {
+    if (shot.viewer === "mac") return;
+    const ticket = ++this.shotSequence;
+    this.autoFit = false;
+    const { width, height } = this.viewport;
+    const from = this.camera;
+    const goal = frameShot(from, width, height, shot);
+    const start = Date.now();
+    const step = () => {
+      if (ticket !== this.shotSequence) return;
+      const t = shot.duration ? (Date.now() - start) / shot.duration : 1;
+      this.camera = interpolateCamera(from, goal, t);
+      cx.notify();
+      if (t < 1) cx.timer.after(16, step);
+    };
+    step();
+  }
+
   private receive(raw: string, cx: Context): boolean {
     const f = parseServerFrame(raw);
     if (!f || f.board !== this.board) return false;
     const m = f.msg;
-    if (m.type === "status") {
+    if (m.type === "camera") this.showShot(m, cx);
+    else if (m.type === "status") {
       const link = m.upstream === "connected" ? "connected" : "server down";
       if (link !== this.link) log(`${this.board}: board ${m.upstream}${m.detail ? ` (${m.detail})` : ""}`);
       this.link = link;
@@ -208,7 +246,7 @@ export default class ExcalCanvas extends View {
   // --- text editing ---------------------------------------------------------------------------------------
 
   /** Opens a textarea when the editor starts editing text, and drops it when the editor stops. */
-  private syncTextEditor(_cx: Context): void {
+  private syncTextEditor(cx: Context): void {
     const t = this.ed.editing;
     if (this.text && this.text.id !== t?.id) {
       this.text.state.release();
@@ -218,13 +256,18 @@ export default class ExcalCanvas extends View {
     if (!t || this.text) return;
     const state = TextareaState.new({ value: t.text });
     state.set_auto_grow(1, 40);
+    state.set_soft_wrap(false);
     state.on("change", (_e, cx) => {
-      if (this.ed.editing?.id === t.id) this.ed.editing = { ...this.ed.editing, text: state.value() };
+      if (this.ed.editing?.id === t.id) this.ed.updateDraft(state.value());
       cx.notify();
     });
-    state.on("blur", (_e, cx) => this.commitText(cx));
+    state.on("blur", (_e, cx) => {
+      if (this.text?.state === state) this.commitText(cx);
+    });
     this.text = { id: t.id, state };
-    state.focus();
+    cx.timer.after(0, () => {
+      if (this.text?.state === state) state.focus();
+    });
   }
 
   private commitText(cx: Context): void {
@@ -242,6 +285,7 @@ export default class ExcalCanvas extends View {
   }
 
   private zoomBy(factor: number): void {
+    this.shotSequence++;
     this.autoFit = false;
     this.camera = zoomAt(this.camera, factor, [this.viewport.width / 2, this.viewport.height / 2]);
   }
@@ -421,17 +465,23 @@ export default class ExcalCanvas extends View {
     const t = this.ed.editing;
     if (!t || !this.text) return null;
     const { zoom, offsetX, offsetY } = this.camera;
+    const fraction = t.align === "center" ? 0.5 : t.align === "right" ? 1 : 0;
+    const width = Math.min(this.viewport.width, Math.max(t.width * zoom + 16, 160));
+    // GPUI's editable text always starts at the left edge, even with text_center().
+    const ink = t.draft === undefined ? t.width : measureText(t.draft, t.fontSize).width;
+    const left = t.x * zoom + offsetX + (t.width - ink) * zoom * fraction;
+    const top = t.y * zoom + offsetY;
     const area = Textarea.new(this.text.state)
       .text_size(t.fontSize * zoom)
-      .font_family(fontFor(5))
+      .font_family(fontFor(t.fontFamily))
       .text_color(this.ink(t.color));
     return div()
       .absolute()
-      .left(t.x * zoom + offsetX)
-      .top(t.y * zoom + offsetY)
-      .w(Math.max(t.width * zoom, 160))
+      .left(Math.max(0, Math.min(left, this.viewport.width - width)))
+      .top(Math.max(0, Math.min(top, this.viewport.height - t.fontSize * zoom * 1.25)))
+      .w(width)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .child(t.align === "center" ? area.text_center() : area);
+      .child(area);
   }
 
   private chrome(): Element[] {
@@ -519,6 +569,7 @@ export default class ExcalCanvas extends View {
     }
   }
 
+  private animating = false;
   private view(cx: Context): Element {
     this.pendingCx = cx;
     this.ui = theme();
@@ -532,7 +583,38 @@ export default class ExcalCanvas extends View {
     for (const e of els) {
       if (e.id === hidden) continue;
       if (e.type === "text") children.push(this.drawText(e));
-      else this.drawShape(e, children);
+      else if (e.type === "image" || e.type === "frame") {
+        const box = this.screenBox(elementBounds(e), 0);
+        if (e.type === "image" && e.cacheKey && /^[a-f0-9]{64}\.(png|jpeg|gif|webp)$/.test(e.cacheKey))
+          children.push(box.opacity(e.opacity / 100).child(image("data/herdr-draw/images/" + e.cacheKey).size_full()));
+        else
+          children.push(
+            box
+              .border_1()
+              .border_color("#adb5bd")
+              .child(e.name ?? "Image unavailable"),
+          );
+      } else this.drawShape(e, children);
+      const point = flowPoint(e, Date.now());
+      if (point) {
+        children.push(
+          div()
+            .absolute()
+            .left(point[0] * this.camera.zoom + this.camera.offsetX - 5)
+            .top(point[1] * this.camera.zoom + this.camera.offsetY - 5)
+            .w(10)
+            .h(10)
+            .rounded_full()
+            .bg("#0ca678"),
+        );
+        if (!this.animating) {
+          this.animating = true;
+          cx.timer.after(40, () => {
+            this.animating = false;
+            cx.notify();
+          });
+        }
+      }
     }
     this.drawSelection(els, children);
     const editor = this.drawTextEditor();
@@ -552,6 +634,7 @@ export default class ExcalCanvas extends View {
       .on_mouse_down("left", (e, cx) =>
         this.guard("down", cx, () => {
           this.pendingCx = cx;
+          this.shotSequence++;
           this.focus?.focus();
           this.autoFit = false;
           this.shades = null;
@@ -643,7 +726,7 @@ export default class ExcalCanvas extends View {
   /** Canvas shortcuts. True when handled. Keys typed into the text editor bubble here too: ignore them. */
   private onKey(keystroke: string, key: string): boolean {
     if (this.ed.editing) {
-      if (keystroke !== "escape" || !this.pendingCx) return false;
+      if ((key !== "escape" && keystroke !== "escape") || !this.pendingCx) return false;
       this.commitText(this.pendingCx);
       return true;
     }

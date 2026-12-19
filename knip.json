@@ -4,23 +4,13 @@
     "src/canvas-mod/main.ts",
     "src/sidecar/main.ts",
     "src/bridge/endpoint.ts",
-    "src/board/cli.ts",
-    "src/board/file-cli.ts",
     "cli/*.mjs",
     "scripts/*.ts",
     "mods/*/main.js",
     "test/**/*.test.ts"
   ],
-  "project": [
-    "src/**/*.ts",
-    "src/board/upstream/**/*.{js,mjs}",
-    "cli/**/*.mjs",
-    "scripts/**/*.ts",
-    "mods/**/*.js",
-    "test/**/*.ts"
-  ],
+  "project": ["src/**/*.ts", "cli/**/*.mjs", "scripts/**/*.ts", "mods/**/*.js", "test/**/*.ts"],
   "ignoreDependencies": ["gpui-kit", "gpui-base", "herdr", "websocket", "@swc/core"],
-  "ignoreIssues": { "src/board/upstream/**": ["exports", "unresolved"] },
   "ignoreBinaries": ["herdr-app", "hc"],
   "ignoreExportsUsedInFile": true
 }

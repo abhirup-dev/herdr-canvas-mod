@@ -1,7 +1,7 @@
 // The relay side: one Bridge per remote machine spawns the machine's link (ssh, or its hc `--via` command) running
 // the remote endpoint, and multiplexes all that machine's boards over the pipe. `Mux` routes machine-qualified
 // board ids (`vpsme/t1f`) to a Bridge and unqualified ones to the local backend: one interface for both.
-import type { ClientMessage } from "../canvas/protocol.ts";
+import type { ClientMessage } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
 import { type Clock, realClock } from "./clock.ts";
 import { encode, LineDecoder, readLines } from "./ndjson.ts";
 import { type BoardServerMessage, type DownFrame, parseDownFrame, splitBoardId, type UpFrame } from "./protocol.ts";

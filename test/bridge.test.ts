@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import type { ClientMessage, ServerMessage } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
+import { applyMessage, emptyScene } from "@abhirup-dev/excalidraw-engine/canvas/scene.ts";
+import type { CanvasElement } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
 import { Bridge, hcLinkArgv, type Link, linkArgv, Mux, spawnLink, spawnPty } from "../src/bridge/bridge.ts";
 import type { Clock } from "../src/bridge/clock.ts";
 import { Coalescer } from "../src/bridge/coalesce.ts";
@@ -12,9 +15,6 @@ import {
   splitBoardId,
   type UpFrame,
 } from "../src/bridge/protocol.ts";
-import type { ClientMessage, ServerMessage } from "../src/canvas/protocol.ts";
-import { applyMessage, emptyScene } from "../src/canvas/scene.ts";
-import type { CanvasElement } from "../src/canvas/types.ts";
 
 const el = (id: string, x = 0) => ({ id, x, index: null }) as unknown as CanvasElement;
 const tick = () => Bun.sleep(0);

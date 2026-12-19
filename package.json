@@ -13,18 +13,14 @@
     "mods",
     "skills",
     "scripts",
-    "install.sh"
+    "install.sh",
+    "vendor"
   ],
   "dependencies": {
-    "@excalidraw/common": "0.18.0-4ce8305",
-    "@excalidraw/element": "0.18.0-4ce8305",
-    "@excalidraw/mermaid-to-excalidraw": "3.6.0",
     "@resvg/resvg-js": "^2.6.2",
     "cac": "^7.1.0",
-    "jsdom": "26.1.0",
-    "path-data-parser": "0.1.0",
     "pele": "1.13.0",
-    "roughjs": "4.6.6"
+    "@abhirup-dev/excalidraw-engine": "file:vendor/engine-d3faa342fe44.tgz"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
@@ -40,7 +36,7 @@
     "lint": "biome check . && bun run lint:deps && bun run lint:unused",
     "fix": "biome check --write .",
     "test": "HERDR_DRAW_LOGS=${TMPDIR:-/tmp}/herdr-draw-test-logs bun test",
-    "build:mod": "bun build src/canvas-mod/main.ts --outdir dist/mods/excal-canvas --target bun --format esm --external gpui-kit --external gpui-base --external herdr --external websocket --external fs/promises && cp src/canvas-mod/mod.json dist/mods/excal-canvas/ && cp -R src/canvas-mod/icons dist/mods/excal-canvas/ && mkdir -p dist/mods/excal-canvas/fonts && cp src/board/assets/fonts/{Excalifont,Virgil,CascadiaCode}-Regular.ttf src/board/assets/fonts/LICENSES.md dist/mods/excal-canvas/fonts/ && bun scripts/check-bundle.ts dist/mods/excal-canvas/main.js",
+    "build:mod": "bun build src/canvas-mod/main.ts --outdir dist/mods/excal-canvas --target bun --format esm --external gpui-kit --external gpui-base --external herdr --external websocket --external fs/promises && cp src/canvas-mod/mod.json dist/mods/excal-canvas/ && cp -R src/canvas-mod/icons dist/mods/excal-canvas/ && mkdir -p dist/mods/excal-canvas/fonts && cp node_modules/@abhirup-dev/excalidraw-engine/src/board/assets/fonts/{Excalifont,Virgil,CascadiaCode}-Regular.ttf node_modules/@abhirup-dev/excalidraw-engine/src/board/assets/fonts/LICENSES.md dist/mods/excal-canvas/fonts/ && bun scripts/check-bundle.ts dist/mods/excal-canvas/main.js",
     "check": "bun run typecheck && bun run lint && bun run test",
     "lint:deps": "depcruise src cli scripts mods",
     "lint:unused": "knip"

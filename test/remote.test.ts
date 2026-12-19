@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { Viewer } from "@abhirup-dev/excalidraw-engine/sidecar/boards.ts";
 import { parseArgs } from "../cli/lib/install.mjs";
 import type { Bridge } from "../src/bridge/bridge.ts";
 import type { BoardServerMessage, PinMessage } from "../src/bridge/protocol.ts";
-import type { Viewer } from "../src/sidecar/boards.ts";
 import { PinMirror, readPins } from "../src/sidecar/pins.ts";
 import { Relay } from "../src/sidecar/relay.ts";
 import { RemoteWatch } from "../src/sidecar/watch.ts";
@@ -165,7 +165,7 @@ describe("install flags", () => {
 
 describe("board files", () => {
   test("a saved board is a .excalidraw scene with the board's elements", async () => {
-    const { BoardSaver } = await import("../src/sidecar/save.ts");
+    const { BoardSaver } = await import("@abhirup-dev/excalidraw-engine/sidecar/save.ts");
     const dir = tmpHome();
     const saver = new BoardSaver(dir, () => {}, 0);
     saver.write("t1f", [{ id: "a", type: "rectangle", x: 0, y: 0, width: 10, height: 10 }]);

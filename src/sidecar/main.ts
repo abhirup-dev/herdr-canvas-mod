@@ -1,35 +1,18 @@
 #!/usr/bin/env bun
-// The herdr-draw sidecar: one process per machine owning every board. Agents draw over each board's REST API
-// (http://127.0.0.1:<port>/b/<board>/api/..., the excalidraw skill's API, see src/board); the native Herdr canvas
-// mod subscribes to one board over the WebSocket on the same port and edits it with undo. Conversion and rough
-// paths run here with the Excalidraw SDK (in the mod's slow JS runtime one rectangle takes seconds).
-//   bun src/sidecar/main.ts        env: CANVAS_SIDECAR_PORT (default 3077)
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { attachment } from "@abhirup-dev/excalidraw-engine/board/media.ts";
+import { frame, isLocalBoardId, SIDECAR_PORT } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
+import type { CanvasElement } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
+import { startEngine } from "@abhirup-dev/excalidraw-engine/sidecar/main.ts";
+// The shared engine owns board state, rendering and transport. Herdr supplies its remote bridge and pins.
 import type { ServerWebSocket } from "bun";
-import { handle, SIDECAR_SERVICE } from "../board/http.ts";
-import { withPaints } from "../board/paints.ts";
-import { prepare } from "../board/render.ts";
-import { frame, parseClientFrame, type ServerMessage, SIDECAR_PORT, splitBoard } from "../canvas/protocol.ts";
-import { elementPaints } from "../canvas/shape.ts";
-import { type CanvasElement, isCanvasElement } from "../canvas/types.ts";
-import { brief, logger } from "../log/log.mjs";
-import { Registry } from "./boards.ts";
-import { type RawElement, stableSeed, withSeeds } from "./diff.ts";
+import { logger } from "../log/log.mjs";
 import { appHome, servePins } from "./pins.ts";
 import { Relay } from "./relay.ts";
-import { BoardSaver, boardsDir } from "./save.ts";
 import { RemoteWatch } from "./watch.ts";
 
-const port = Number(process.env.CANVAS_SIDECAR_PORT ?? SIDECAR_PORT);
-const log = logger("sidecar");
-// Unexpected failures land in the log too, not only on the detached process's stderr.
-process.on("uncaughtException", (e) => log(`uncaught: ${e.stack ?? String(e)}`));
-process.on("unhandledRejection", (e) => log(`unhandled rejection: ${String(e)}`));
-
-const convert = async (raw: readonly RawElement[]): Promise<CanvasElement[]> =>
-  withPaints(((await prepare(withSeeds(raw))) as { type: string; isDeleted?: boolean }[]).filter(isCanvasElement));
-
-const relay = new Relay();
-const boards = new Registry(convert, log, relay, new BoardSaver(boardsDir(), log));
 type Socket = ServerWebSocket<unknown>;
 
 /** Pin feeds per socket and local board: a relay from the main machine mirrors them (src/sidecar/pins.ts). */
@@ -39,7 +22,7 @@ function followPins(ws: Socket, board: string, on: boolean): void {
   pinFeeds.set(ws, feeds);
   feeds.get(board)?.();
   feeds.delete(board);
-  if (on && splitBoard(board).machine === null)
+  if (on && isLocalBoardId(board))
     feeds.set(
       board,
       servePins(appHome(), board, (m) => ws.send(frame(board, m))),
@@ -48,64 +31,22 @@ function followPins(ws: Socket, board: string, on: boolean): void {
 function closeSocket(ws: Socket): void {
   for (const stop of pinFeeds.get(ws)?.values() ?? []) stop();
   pinFeeds.delete(ws);
-  boards.unsubscribe(ws);
 }
 
-const socketIds = new WeakMap<Socket, number>();
-let nextSocket = 1;
-/** A short id per websocket, so one mod's frames can be followed in the log. */
-function socketId(ws: Socket): number {
-  const known = socketIds.get(ws);
-  if (known !== undefined) return known;
-  const id = nextSocket++;
-  socketIds.set(ws, id);
-  return id;
-}
-
-function onMessage(ws: Socket, data: string): void {
-  const f = parseClientFrame(data);
-  if (!f) {
-    log.debug(`ws dropped a frame it can't parse: ${brief(data, 200)}`);
-    return;
+function cacheImage(el: CanvasElement) {
+  const file = attachment(el);
+  if (!file) return;
+  const bytes = Buffer.from(file.dataURL.slice(file.dataURL.indexOf(",") + 1), "base64");
+  const key = createHash("sha256").update(bytes).digest("hex") + "." + file.mimeType.slice(6);
+  const dir = join(appHome(), "data/herdr-draw/images");
+  try {
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    writeFileSync(join(dir, key), bytes, { flag: "wx", mode: 0o600 });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "EEXIST") return;
   }
-  const { board, msg: m } = f;
-  if (m.type !== "preview")
-    log.debug(
-      `ws ${socketId(ws)} ${board} <- ${m.type}${m.type === "ops" ? ` (${m.ops.length} ops: ${brief(m.ops.map((o) => o.op))})` : ""}`,
-    );
-  if (m.type === "subscribe" || m.type === "unsubscribe") followPins(ws, board, m.type === "subscribe");
-  if (m.type !== "preview") {
-    boards.onClient(ws, board, m).catch((err: unknown) => log(`${board} ${m.type} failed: ${String(err)}`));
-    return;
-  }
-  // Rough paths for a draft element: no board state involved.
-  const e = typeof m.element.seed === "number" ? m.element : { ...m.element, seed: stableSeed(m.element.id) };
-  const paints = e.type === "text" ? [] : elementPaints(e);
-  ws.send(
-    frame<ServerMessage>(board, { type: "preview", req: m.req, id: e.id, width: e.width, height: e.height, paints }),
-  );
+  return key;
 }
-
-Bun.serve({
-  port,
-  hostname: "127.0.0.1",
-  async fetch(req, server) {
-    const url = new URL(req.url);
-    if (url.pathname === "/" && server.upgrade(req)) return;
-    const t = performance.now();
-    const res = await handle(boards, req);
-    if (url.pathname !== "/health" && url.pathname !== "/")
-      log.debug(`rest ${req.method} ${url.pathname} -> ${res.status} (${(performance.now() - t).toFixed(0)} ms)`);
-    return res;
-  },
-  websocket: {
-    open: (ws) => log.debug(`ws ${socketId(ws)} open`),
-    message: (ws, data) => onMessage(ws, String(data)),
-    close: (ws, code) => {
-      log.debug(`ws ${socketId(ws)} closed (${code})`);
-      closeSocket(ws);
-    },
-  },
-});
-log(`${SIDECAR_SERVICE} on http://127.0.0.1:${port} (boards at /b/<board>/api, mods at ws://127.0.0.1:${port}/)`);
-new RemoteWatch(relay, port, log).start();
+const relay = new Relay();
+const server = startEngine({ cacheImage, relay, follow: followPins, close: closeSocket });
+new RemoteWatch(relay, server.port ?? SIDECAR_PORT, logger("sidecar")).start();

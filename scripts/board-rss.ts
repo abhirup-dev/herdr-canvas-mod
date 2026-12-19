@@ -1,12 +1,20 @@
 // Measures the sidecar's resident memory with 1, 5 and 10 boards. Each board gets a small diagram, a screenshot
 // (so the SDK and jsdom are really loaded) and a subscribed mod socket (so its scene is converted).
 //   bun scripts/board-rss.ts [port]      (default 3299; starts and stops its own sidecar)
+
 import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const port = Number(process.argv[2] ?? 3299);
 const base = `http://127.0.0.1:${port}`;
 const sidecar = Bun.spawn([process.execPath, `${import.meta.dir}/../src/sidecar/main.ts`], {
-  env: { ...process.env, CANVAS_SIDECAR_PORT: String(port) },
+  env: {
+    ...process.env,
+    CANVAS_SIDECAR_PORT: String(port),
+    HERDR_DRAW_BOARDS: mkdtempSync(join(tmpdir(), "board-rss-")),
+  },
   stderr: "ignore",
 });
 const rssMb = () =>
@@ -16,7 +24,11 @@ const rssMb = () =>
       .trim(),
   ) / 1024;
 const post = async (path: string, body: unknown) => {
-  const res = await fetch(base + path, { method: "POST", body: JSON.stringify(body) });
+  const res = await fetch(base + path, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
 };
 
@@ -24,7 +36,7 @@ async function waitUp(): Promise<void> {
   for (let i = 0; i < 100; i++) {
     if (
       await fetch(`${base}/health`).then(
-        (r) => r.ok,
+        async (r) => r.ok && ((await r.json()) as { pid: number }).pid === sidecar.pid,
         () => false,
       )
     )

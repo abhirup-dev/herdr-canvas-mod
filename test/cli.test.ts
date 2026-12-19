@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { COMMANDS } from "@abhirup-dev/excalidraw-engine/board/cli.ts";
 import { program, route } from "../cli/herdr-draw.mjs";
 import { program as canvasProgram, status } from "../cli/lib/canvas.mjs";
 import { program as installProgram } from "../cli/lib/install.mjs";
@@ -14,7 +15,6 @@ import {
   popupBox,
   readWindowSize,
 } from "../cli/lib/mermaid.mjs";
-import { COMMANDS } from "../src/board/cli.ts";
 
 const CLI = join(import.meta.dir, "../cli/herdr-draw.mjs");
 const run = (args: string[], env: Record<string, string> = {}, stdin = "") => {
@@ -290,4 +290,13 @@ describe("mermaid popup fit", () => {
     writeFileSync(join(home, "windows.json"), JSON.stringify({ main: { bounds: [0, 0, 1059, 1647] } }));
     expect(popupBox(home)).toEqual({ width: 900, height: 1400 });
   });
+});
+
+test("named local boards override the current terminal without changing its identity", () => {
+  const env = { HC_TERMINAL_ID: "t5", CANVAS_SIDECAR_PORT: "9" };
+  const result = run(["canvas", "status", "--board", "drawing-07"], env);
+  expect(result.code).toBe(0);
+  expect(JSON.parse(result.out).board.id).toBe("drawing-07");
+  expect(run(["canvas", "status", "--board", "../escape"], env).code).not.toBe(0);
+  expect(run(["canvas", "status", "--board", "one", "--board", "two"], env).code).not.toBe(0);
 });

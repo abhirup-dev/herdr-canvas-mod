@@ -1,8 +1,8 @@
 // Backpressure: while a pipe is busy, messages for a board merge so a slow link carries the latest state, not
 // every step. Applying the drained messages gives the same scene as applying all pushed ones in order.
 // Only for backend -> frontend messages: user ops are never merged (each batch is one undo step).
-import type { ServerMessage } from "../canvas/protocol.ts";
-import type { CanvasElement } from "../canvas/types.ts";
+import type { ServerMessage } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
+import type { CanvasElement } from "@abhirup-dev/excalidraw-engine/canvas/types.ts";
 import type { BoardServerMessage, Pin } from "./protocol.ts";
 
 type SceneMsg = Extract<ServerMessage, { type: "scene" }>;

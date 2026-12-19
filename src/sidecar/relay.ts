@@ -2,11 +2,11 @@
 // (src/bridge), opened on the first subscribe and kept while anyone follows a board there. The remote end is
 // `herdr-draw bridge endpoint`, from any herdr-draw install on that machine (native or `install --machines`).
 import { hostname } from "node:os";
+import { type ClientMessage, frame, splitBoard } from "@abhirup-dev/excalidraw-engine/canvas/protocol.ts";
+import type { Viewer } from "@abhirup-dev/excalidraw-engine/sidecar/boards.ts";
 import { Bridge, hcLinkArgv, spawnPty } from "../bridge/bridge.ts";
 import type { BoardServerMessage } from "../bridge/protocol.ts";
-import { type ClientMessage, frame, splitBoard } from "../canvas/protocol.ts";
 import { logger } from "../log/log.mjs";
-import type { Viewer } from "./boards.ts";
 
 const log = logger("sidecar");
 

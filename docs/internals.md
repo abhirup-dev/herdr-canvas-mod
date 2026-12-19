@@ -66,7 +66,12 @@ commands), `HERDR_DRAW_DEBUG=0` (no debug log lines), `HERDR_DRAW_LOGS` and `HER
 `${XDG_STATE_HOME:-~/.local/state}/herdr-draw/`); for `install.sh`: `HERDR_DRAW_REPO`, `HERDR_DRAW_HOME`.
 
 The CLI parses with [cac](https://github.com/cacjs/cac), one program per group (`cli/lib/args.mjs`); the board
-commands keep their own table in `src/board/cli.ts`.
+commands come from `@abhirup-dev/excalidraw-engine`. The mod bundles its canvas modules.
+The sidecar supplies Herdr pins and the remote bridge to the same engine. The checked-in
+package under `vendor/` allows offline installs on other machines with a populated Bun cache.
+To upgrade, run `bun scripts/pack-engine.ts ../excalidraw-engine` from the mod repository,
+then run `bun run check` and `bun run build:mod`. Keep the package referenced in the lockfile.
+Use `--board NAME` for the same local board in both clients. Terminal IDs remain the default.
 
 For editable diagrams, put Mermaid into a named block with `herdr-draw canvas block put`.
 The [structured diagram guide](../skills/herdr-canvas-mod/references/visual-formats-structured.md)
@@ -83,9 +88,9 @@ without it, `herdr-app do mod.open --name diagram-popup` opens the pins and `her
 
 ### Upgrading a running sidecar
 
-An older sidecar can continue to serve existing boards after an install. Export any live boards you
-want to keep before restarting it. Use the sidecar PID from `herdr-draw canvas status` to stop that
-process, then run `herdr-draw canvas start` and import the saved scenes into their boards.
+Back up live boards before upgrading a legacy service. The shared engine saves local boards and
+restores them on first access after restart. Use normal termination so pending writes flush.
+Restarting clears undo history. Inspect saved files and the board ID before any explicit import.
 
 ## Debugging
 
@@ -95,7 +100,7 @@ Every part writes a log, with debug lines on by default for now (`HERDR_DRAW_DEB
 |-------|------|
 | `~/.local/state/herdr-draw/logs/` (`$HERDR_DRAW_LOGS`) | `cli`, `sidecar`, `endpoint` (the bridge's far end), `install`; `sidecar-<port>.out` is its raw stdout |
 | `~/.config/herdr-app/data/herdr-draw/logs/` | `mod-excal-canvas`, `mod-diagram-pane`, `mod-diagram-popup` (mods can only write under the app home) |
-| `~/.local/state/herdr-draw/boards/` | each board saved as `<board>.excalidraw`; restore with `herdr-draw canvas import <file> --replace` |
+| `~/.local/state/herdr-draw/boards/` | each board saved as `<board>.excalidraw`; loaded automatically when opened |
 
 `herdr-draw logs [component] [-n N]` merges them by time; `--machine vpsme` reads another machine's logs over hc.
 For a remote board, read both sides: the laptop's `sidecar` (`relay:` and `bridge vpsme:` lines) and the machine's
