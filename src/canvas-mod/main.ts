@@ -197,7 +197,9 @@ export default class ExcalCanvas extends View {
       this.link = link;
     } else if (m.type === "history") this.history = { canUndo: m.canUndo, canRedo: m.canRedo };
     else if (m.type === "preview") this.onPreview(m, cx);
-    else this.onScene(m);
+    else if (m.type === "scene" || m.type === "patch") this.onScene(m);
+    // A refusal is followed by a socket close. The reconnect loop resubscribes for the current scene.
+    else return false;
     return true;
   }
 
