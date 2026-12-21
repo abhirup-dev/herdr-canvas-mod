@@ -67,9 +67,7 @@ commands), `HERDR_DRAW_DEBUG=0` (no debug log lines), `HERDR_DRAW_LOGS` and `HER
 
 The CLI parses with [cac](https://github.com/cacjs/cac), one program per group (`cli/lib/args.mjs`); the board
 commands come from `@abhirup-dev/excalidraw-engine`. The mod bundles its canvas modules.
-The sidecar supplies Herdr pins and the remote bridge to the same engine. The engine is the sibling
-checkout `../excalidraw-engine` (`file:` dependency, not published). After changing it, run `bun install`,
-`bun run check` and `bun run build:mod`.
+The sidecar supplies Herdr pins and the remote bridge to the same engine. The V2 transport tests use the pinned GitHub release archive in `package.json`. Run `bun install --frozen-lockfile` and `bun run test:session` to verify it. The installed canvas path described here still needs a V2 adapter.
 Use `--board NAME` for the same local board in both clients. Terminal IDs remain the default.
 
 For editable diagrams, put Mermaid into a named block with `herdr-draw canvas block put`.

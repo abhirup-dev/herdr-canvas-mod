@@ -4,7 +4,7 @@ Development checkout for the Herdr canvas and pinned Mermaid diagrams. The V2 se
 
 ## Requirements
 
-Use Bun 1.5.0, Herdr and the private engine checkout at `../excalidraw-engine`. Standalone and remote installs require that sibling source tree on the target host.
+Use Bun 1.5.0 and Herdr. The V2 transport uses the [engine v0.3.0 archive](https://github.com/abhirup-dev/excalidraw-engine/releases/tag/v0.3.0). The installed canvas and the commands below still need a Herdr adapter before they can run against this release. Use the engine’s `board` executable for shared board work.
 
 ## Use
 
@@ -29,4 +29,4 @@ herdr-draw canvas describe                 # read the scene, including what you 
 
 ## Development
 
-The engine is a sibling checkout: clone `excalidraw-engine` next to this repository (`../excalidraw-engine`) and run `bun install` in both. Then `bun run check` runs types, lint and tests, and `bun run test:session` exercises the Herdr transport against a disposable local engine.
+Run `bun install --frozen-lockfile` and `bun run test:session` to exercise the transport against an isolated engine.

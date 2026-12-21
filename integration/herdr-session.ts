@@ -8,8 +8,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Outbox } from "../../excalidraw-engine/client/outbox.ts";
-import type { CanonicalElement } from "../../excalidraw-engine/src/protocol/index.ts";
+import { Outbox } from "@abhirup-dev/excalidraw-engine/outbox";
+import type { CanonicalElement } from "@abhirup-dev/excalidraw-engine/protocol";
 import {
   type Ack,
   type BoardState,
@@ -18,7 +18,7 @@ import {
   Session,
   type SessionOptions,
   type SessionStatus,
-} from "../../excalidraw-engine/client/session.ts";
+} from "@abhirup-dev/excalidraw-engine/session";
 import { herdrSocket } from "../src/canvas-mod/transport/herdr-socket.ts";
 import { type HerdrTimer, herdrTimers } from "../src/canvas-mod/transport/herdr-timers.ts";
 import { type DisposableEngine, engineHost, startDisposableEngine, startUnder } from "./herdr-engine.ts";
