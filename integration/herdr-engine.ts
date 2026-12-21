@@ -1,4 +1,4 @@
-// A disposable engine for the transport tests, started from the installed engine package the way its own tests
+// A disposable engine for the transport tests, started from the sibling excalidraw-engine checkout the way its own tests
 // start one (excalidraw-engine test/support/engine-process.ts), and Herdr's websocket host in front of it: each
 // socket is a WebSocket to the engine's /v2, so the session runs its real protocol through the model of the module
 // it has in the app. Everything the engine reads or writes lives under one temporary root; it listens on 127.0.0.1
@@ -8,9 +8,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type FromPeer, type HerdrHost, herdrHost, type Peer } from "./herdr-host.ts";
+import { type FromPeer, type HerdrHost, herdrHost, type Peer } from "../test/herdr-host.ts";
 
-const MAIN = fileURLToPath(import.meta.resolve("@abhirup-dev/excalidraw-engine/sidecar/main.ts"));
+const MAIN = fileURLToPath(new URL("../../excalidraw-engine/src/sidecar/main.ts", import.meta.url));
 const PACKAGE = dirname(dirname(MAIN));
 /** The engine's startup line names its pid and the port it bound. */
 const LISTENING = / pid (\d+) on http:\/\/127\.0\.0\.1:(\d+)/g;

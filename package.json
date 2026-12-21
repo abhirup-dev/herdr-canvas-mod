@@ -35,6 +35,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p src/canvas-mod/tsconfig.json",
     "lint": "biome check . && bun run lint:deps && bun run lint:unused",
     "fix": "biome check --write .",
+    "test:session": "bun test ./integration/herdr-session.ts",
     "test": "HERDR_DRAW_LOGS=${TMPDIR:-/tmp}/herdr-draw-test-logs bun test",
     "build:mod": "bun build src/canvas-mod/main.ts --outdir dist/mods/excal-canvas --target bun --format esm --external gpui-kit --external gpui-base --external herdr --external websocket --external fs/promises && cp src/canvas-mod/mod.json dist/mods/excal-canvas/ && cp -R src/canvas-mod/icons dist/mods/excal-canvas/ && mkdir -p dist/mods/excal-canvas/fonts && cp node_modules/@abhirup-dev/excalidraw-engine/src/board/assets/fonts/{Excalifont,Virgil,CascadiaCode}-Regular.ttf node_modules/@abhirup-dev/excalidraw-engine/src/board/assets/fonts/LICENSES.md dist/mods/excal-canvas/fonts/ && bun scripts/check-bundle.ts dist/mods/excal-canvas/main.js",
     "check": "bun run typecheck && bun run lint && bun run test",

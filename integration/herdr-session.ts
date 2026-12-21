@@ -8,8 +8,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Outbox } from "@abhirup-dev/excalidraw-engine/outbox";
-import type { CanonicalElement } from "@abhirup-dev/excalidraw-engine/protocol";
+import { Outbox } from "../../excalidraw-engine/client/outbox.ts";
+import type { CanonicalElement } from "../../excalidraw-engine/src/protocol/index.ts";
 import {
   type Ack,
   type BoardState,
@@ -18,12 +18,12 @@ import {
   Session,
   type SessionOptions,
   type SessionStatus,
-} from "@abhirup-dev/excalidraw-engine/session";
+} from "../../excalidraw-engine/client/session.ts";
 import { herdrSocket } from "../src/canvas-mod/transport/herdr-socket.ts";
 import { type HerdrTimer, herdrTimers } from "../src/canvas-mod/transport/herdr-timers.ts";
 import { type DisposableEngine, engineHost, startDisposableEngine, startUnder } from "./herdr-engine.ts";
-import type { HerdrHost } from "./herdr-host.ts";
-import { text } from "./herdr-runtime.ts";
+import type { HerdrHost } from "../test/herdr-host.ts";
+import { text } from "../test/herdr-runtime.ts";
 
 /** `cx.timer` on real timers, as a mod gets it from its view. */
 const timer: HerdrTimer = {

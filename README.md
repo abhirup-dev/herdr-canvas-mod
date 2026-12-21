@@ -50,3 +50,7 @@ herdr-draw canvas describe                 # read the scene, including what you 
 - `herdr-draw doctor` checks the setup here and on your other machines; `herdr-draw uninstall` removes it.
 - [RECIPE.md](RECIPE.md): each part and how it behaves.
 - [docs/internals.md](docs/internals.md): CLI reference, data and logs, debugging, known limits.
+
+## Session integration tests
+
+Check out the V2 engine at `../excalidraw-engine` and run `bun install --frozen-lockfile` in both checkouts. Run `bun run test:session` here to exercise the Herdr transport against a disposable local engine. The shipped mod still uses the older vendored dependency.
