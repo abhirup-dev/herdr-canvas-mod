@@ -51,6 +51,6 @@ herdr-draw canvas describe                 # read the scene, including what you 
 - [RECIPE.md](RECIPE.md): each part and how it behaves.
 - [docs/internals.md](docs/internals.md): CLI reference, data and logs, debugging, known limits.
 
-## Session integration tests
+## Development
 
-Check out the V2 engine at `../excalidraw-engine` and run `bun install --frozen-lockfile` in both checkouts. Run `bun run test:session` here to exercise the Herdr transport against a disposable local engine. The shipped mod still uses the older vendored dependency.
+The engine is a sibling checkout: clone `excalidraw-engine` next to this repository (`../excalidraw-engine`) and run `bun install` in both. Then `bun run check` runs types, lint and tests, and `bun run test:session` exercises the Herdr transport against a disposable local engine.

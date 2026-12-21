@@ -13,14 +13,13 @@
     "mods",
     "skills",
     "scripts",
-    "install.sh",
-    "vendor"
+    "install.sh"
   ],
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "cac": "^7.1.0",
     "pele": "1.13.0",
-    "@abhirup-dev/excalidraw-engine": "file:vendor/engine-d3faa342fe44.tgz"
+    "@abhirup-dev/excalidraw-engine": "file:../excalidraw-engine"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",

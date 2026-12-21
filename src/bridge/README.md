@@ -1,7 +1,6 @@
 # src/bridge: boards on other machines
 
 The local sidecar (the relay) reaches each remote machine's backend through one pipe per machine.
-Spike results and the reasoning are in PLAN.md, step 7.
 
 ```mermaid
 flowchart LR
