@@ -1,7 +1,7 @@
 # Internals
 
 How herdr-draw is built, where its data and logs live, and its known limits. For what it does, see the
-[README](../README.md); for each part in detail, [RECIPE.md](../RECIPE.md).
+[README](../README.md).
 
 ## Data flow
 

@@ -1,4 +1,4 @@
-// The engine session's timers on Herdr's `cx.timer` (docs/PLATFORM-PROPOSAL.md item H-03). The mod runtime has no
+// The engine session's timers on Herdr's `cx.timer`. The mod runtime has no
 // setTimeout: calling it throws "use cx.timer.after". So the session, which defaults to setTimeout, must be given
 // `SessionOptions.timers` (client/session.ts).
 

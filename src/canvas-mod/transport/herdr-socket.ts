@@ -1,4 +1,4 @@
-// The engine session's socket on Herdr's `websocket` module (docs/PLATFORM-PROPOSAL.md item H-03). The session
+// The engine session's socket on Herdr's `websocket` module. The session
 // (`client/session.ts`) takes it through `SessionOptions.socket`: it keeps its own reconnect, outbox and replay, and
 // nothing here repeats them.
 //
