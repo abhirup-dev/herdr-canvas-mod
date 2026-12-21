@@ -19,7 +19,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "cac": "^7.1.0",
     "pele": "1.13.0",
-    "@abhirup-dev/excalidraw-engine": "https://github.com/abhirup-dev/excalidraw-engine/releases/download/v0.3.0/engine-v0.3.0.tgz"
+    "@abhirup-dev/excalidraw-engine": "https://github.com/abhirup-dev/excalidraw-engine/releases/download/v0.4.0/engine-v0.4.0.tgz"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",

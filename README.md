@@ -4,7 +4,7 @@ Development checkout for the Herdr canvas and pinned Mermaid diagrams. The V2 se
 
 ## Requirements
 
-Use Bun 1.5.0 and Herdr. The V2 transport uses the [engine v0.3.0 archive](https://github.com/abhirup-dev/excalidraw-engine/releases/tag/v0.3.0). The installed canvas and the commands below still need a Herdr adapter before they can run against this release. Use the engine’s `board` executable for shared board work.
+Use Bun 1.5.0 and Herdr. The V2 transport uses the [engine v0.4.0 archive](https://github.com/abhirup-dev/excalidraw-engine/releases/tag/v0.4.0). The installed canvas and the commands below still need a Herdr adapter before they can run against this release. Use the engine’s `board` executable for shared board work.
 
 ## Use
 
